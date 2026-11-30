@@ -14,8 +14,9 @@ include { BAMCOVERAGE }       from './modules/deeptools_bamcoverage'
 include { PLOTFINGERPRINT }   from './modules/deeptools_plotfingerprint'
 
 workflow {
+    main:
     // One record per sample: name (from CSV) + fastq path
-    reads_ch = channel.fromPath(params.subsampled_samplesheet)
+    reads_ch = channel.fromPath(params.samplesheet)
         .splitCsv(header: true)
         .map { row -> record(name: row.name, fastq: file(row.path)) }
 
@@ -49,4 +50,14 @@ workflow {
     // Per-sample fingerprint plot from sorted BAM + BAI
     fingerprint_out = PLOTFINGERPRINT(idx_out)
 
+    publish:
+    multiqc     = multiqc_out
+    fingerprint = fingerprint_out.map { r -> r.png }
+    bigwig      = bw_out.map { r -> r.bw }
+}
+
+output {
+    multiqc     { path 'multiqc' }
+    fingerprint { path 'fingerprint' }
+    bigwig      { path 'bigwig' }
 }

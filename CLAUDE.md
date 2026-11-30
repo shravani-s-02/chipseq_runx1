@@ -15,8 +15,8 @@ This file records the implementation details and working agreements that are not
 
 ## Working agreements
 - **The user starts real (non-stub) runs.** Claude writes the code and checks it only with `-stub-run`.
-- Use only `params.subsampled_samplesheet` for now. Switch to `params.samplesheet` (full data) only
-  when the user asks. Peak calling may need the full data.
+- `main.nf` reads the **full data** (`params.samplesheet` = `full_samplesheet.csv`, sample names
+  without `_subset`). `params.subsampled_samplesheet` remains in the config for quick tests.
 - Do not set memory in the config labels. The RAM column in the spec is for documentation only.
 - **Do not edit `specifications.md` unless the user explicitly asks for that specific change.**
   Suggest spec changes in chat instead.
@@ -53,15 +53,29 @@ The spec lists `.yml` env files, but they do not exist. Use the containers above
 - When stub-testing after a real run, pass `-output-dir` pointing at a scratch dir so the stub
   placeholders don't overwrite the real outputs in `results/`.
 - Stubs use `touch` for files and `mkdir` for directory outputs. Their filenames must match the real outputs.
-- Sample names from the subsampled sheet carry a `_subset` suffix (e.g. `IP_rep1_subset`).
-  Account for this when deriving `rep1`/`rep2` or IP/INPUT for FINDPEAKS pairing.
+- Full-data sample names are `IP_rep1`, `INPUT_rep2`, etc. (the subsampled sheet adds `_subset`).
+  Split on `_` to get IP/INPUT and `rep1`/`rep2` for FINDPEAKS pairing.
 - MULTIQC input: mix the FastQC zips, Trimmomatic logs (Trimmomatic stderr is redirected to
   `${name}_trim.log`) and flagstat files, then `.collect().map { it.toList() }` into a `List<Path>`.
 
 ## Outputs
-- **Publishing is turned off for now (user's request).** `main.nf` has no `publish:` / `output {}` blocks,
-  so outputs exist only in `work/`. Don't add publishing back unless the user asks.
-  `outputDir = params.outdir` (`results/`) is still set in `nextflow.config` for when publishing returns.
+Publish **only** the outputs below to `results/` (`outputDir = params.outdir`), using the
+`publish:` / `output {}` blocks in `main.nf`, one subfolder each. Don't publish intermediates
+(trimmed reads, BAMs, the index, flagstat, the bigWig summary, matrices, tag dirs).
+
+| Output | Process | Subfolder | Status |
+|---|---|---|---|
+| MultiQC report | MULTIQC | `multiqc/` | published |
+| Fingerprint plots (per sample) | PLOTFINGERPRINT | `fingerprint/` | published |
+| bigWig per sample (needed in Phase 2) | BAMCOVERAGE | `bigwig/` | published |
+| Correlation plot | PLOTCORRELATION | `correlation/` | add when the module is written |
+| Signal intensity plot (per IP) | PLOTPROFILE | `profile/` | add when the module is written |
+| Per-replicate peaks | FINDPEAKS | `peaks/` | add when the module is written |
+| Reproducible + blacklist-filtered peaks BED | BEDTOOLS_REMOVE | `peaks/` | add when the module is written |
+| Annotated peaks | ANNOTATE | `annotation/` | add when the module is written |
+| Motif results directory | FIND_MOTIFS_GENOME | `motifs/` | add when the module is written |
+
+Published files are symlinks into `work/` (the default), so deleting `work/` breaks `results/`.
 
 ## Known issues
 - The template's `executor { $sge {...} $local {...} }` block triggers "Unrecognized config option"
