@@ -35,7 +35,9 @@ This file records the implementation details and working agreements that are not
 | Bedtools | `ghcr.io/bu-cds-bf528/bedtools:latest` |
 | HOMER (+ samtools) | `ghcr.io/bu-cds-bf528/homer_samtools:latest` |
 
-The spec lists `.yml` env files, but they do not exist. Use the containers above, not conda.
+Conda env files matching the spec's version table are in `env/` (one `<tool>.yml` each, conda-forge +
+bioconda, versions pinned). `bowtie2.yml` and `homer.yml` also include samtools, matching the containers.
+Modules use the containers above; they don't reference `env/` (no `conda` directive) unless the user asks.
 
 ## Code conventions
 - Labels map to `nextflow.config`: `process_single`, `process_low`, `process_medium` and `process_high`.

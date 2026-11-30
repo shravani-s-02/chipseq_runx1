@@ -1,0 +1,6 @@
+name: base_nextflow
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - bioconda::nextflow=26.04.6

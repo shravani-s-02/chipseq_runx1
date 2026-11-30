@@ -1,0 +1,7 @@
+name: homer
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - bioconda::homer=5.1
+  - bioconda::samtools=1.23
