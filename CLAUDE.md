@@ -18,8 +18,8 @@ This file records the implementation details and working agreements that are not
 - Use only `params.subsampled_samplesheet` for now. Switch to `params.samplesheet` (full data) only
   when the user asks. Peak calling may need the full data.
 - Do not set memory in the config labels. The RAM column in the spec is for documentation only.
-- PLOTFINGERPRINT (`modules/deeptools_plotfingerprint`, per sample, input sorted BAM + BAI) is in scope,
-  but write it **after** the subsampled run through BAMCOVERAGE works.
+- **Do not edit `specifications.md` unless the user explicitly asks for that specific change.**
+  Suggest spec changes in chat instead.
 - The process is named `SAMTOOLS_IDX`, not `SAMTOOLS_INDEX`.
 - Publish both the unsorted BAM and the sorted BAM + BAI.
 
@@ -50,6 +50,8 @@ The spec lists `.yml` env files, but they do not exist. Use the containers above
   map it to the exact shape in `main.nf` before passing it on (see the TRIM to BOWTIE2_ALIGN step).
 - Name output files with `${name}`, not after the input file (e.g. `${name}.sorted.bam`).
   The one exception is FastQC's real output, which keeps the fastq basename (picked up with a `*_fastqc.zip` glob).
+- When stub-testing after a real run, pass `-output-dir` pointing at a scratch dir so the stub
+  placeholders don't overwrite the real outputs in `results/`.
 - Stubs use `touch` for files and `mkdir` for directory outputs. Their filenames must match the real outputs.
 - Sample names from the subsampled sheet carry a `_subset` suffix (e.g. `IP_rep1_subset`).
   Account for this when deriving `rep1`/`rep2` or IP/INPUT for FINDPEAKS pairing.
@@ -57,12 +59,9 @@ The spec lists `.yml` env files, but they do not exist. Use the containers above
   `${name}_trim.log`) and flagstat files, then `.collect().map { it.toList() }` into a `List<Path>`.
 
 ## Outputs
-- `outputDir = params.outdir` (`results/`) is set in `nextflow.config`. Publishing uses the workflow
-  `publish:` / `output {}` blocks in `main.nf`, with one subfolder per step: `fastqc/`, `trimmed/`,
-  `refs/` (bowtie2 index), `bam/`, `sorted_bam/`, `flagstat/`, `multiqc/` and `bigwig/`.
-  Add new steps the same way.
-- Files are published as **symlinks** into `work/` by default. Deleting `work/` breaks `results/`.
-  Use `workflow.output.mode = 'copy'` only if the user asks; copying duplicates the ~4 GB index.
+- **Publishing is turned off for now (user's request).** `main.nf` has no `publish:` / `output {}` blocks,
+  so outputs exist only in `work/`. Don't add publishing back unless the user asks.
+  `outputDir = params.outdir` (`results/`) is still set in `nextflow.config` for when publishing returns.
 
 ## Known issues
 - The template's `executor { $sge {...} $local {...} }` block triggers "Unrecognized config option"

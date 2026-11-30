@@ -11,9 +11,9 @@ include { SAMTOOLS_IDX }      from './modules/samtools_idx'
 include { SAMTOOLS_FLAGSTAT } from './modules/samtools_flagstat'
 include { MULTIQC }           from './modules/multiqc'
 include { BAMCOVERAGE }       from './modules/deeptools_bamcoverage'
+include { PLOTFINGERPRINT }   from './modules/deeptools_plotfingerprint'
 
 workflow {
-    main:
     // One record per sample: name (from CSV) + fastq path
     reads_ch = channel.fromPath(params.subsampled_samplesheet)
         .splitCsv(header: true)
@@ -46,24 +46,7 @@ workflow {
     // Coverage tracks from sorted BAM + BAI
     bw_out = BAMCOVERAGE(idx_out)
 
-    publish:
-    fastqc       = fastqc_out.map { r -> [r.zip, r.html] }
-    trimmed      = trim_out.map { r -> [r.fastq, r.log] }
-    bowtie2_index = index_out.map { r -> r.index }
-    bam          = align_out.map { r -> r.bam }
-    sorted_bam   = idx_out.map { r -> [r.bam, r.bai] }
-    flagstat     = flagstat_out.map { r -> r.flagstat }
-    multiqc      = multiqc_out
-    bigwig       = bw_out.map { r -> r.bw }
-}
+    // Per-sample fingerprint plot from sorted BAM + BAI
+    fingerprint_out = PLOTFINGERPRINT(idx_out)
 
-output {
-    fastqc        { path 'fastqc' }
-    trimmed       { path 'trimmed' }
-    bowtie2_index { path 'refs' }
-    bam           { path 'bam' }
-    sorted_bam    { path 'sorted_bam' }
-    flagstat      { path 'flagstat' }
-    multiqc       { path 'multiqc' }
-    bigwig        { path 'bigwig' }
 }
