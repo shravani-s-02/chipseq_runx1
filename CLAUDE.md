@@ -60,6 +60,22 @@ Modules use the containers above; they don't reference `env/` (no `conda` direct
 - MULTIQC input: mix the FastQC zips, Trimmomatic logs (Trimmomatic stderr is redirected to
   `${name}_trim.log`) and flagstat files, then `.collect().map { it.toList() }` into a `List<Path>`.
 
+## Parameter choices made with the user (beyond the spec's Validation Table)
+- **Correlation:** `multiBigwigSummary bins` (10 kb default bins, `--smartLabels`) on all 4 bigWigs, then
+  `plotCorrelation --corMethod ${params.corrtype} --whatToPlot heatmap --plotNumbers`, with `params.corrtype = 'pearson'`.
+- **Profile:** `computeMatrix scale-regions -b/-a ${params.window} (2000) --regionBodyLength 5000` over
+  `params.ucsc_genes`, run on IP bigWigs only (names starting with `IP`). Then `plotProfile`.
+- **Peaks:** `findPeaks <IP_tags> -style factor -i <INPUT_tags>`, otherwise HOMER defaults. `pos2bed.pl`
+  output has `#` header lines stripped.
+- **Reproducible peaks:** `bedtools intersect -a rep1 -b rep2 -u`, so any overlap of at least 1 bp counts
+  (no `-f`), and the full rep1 peak coordinates are kept.
+- **Blacklist:** `bedtools intersect -v` against `params.blacklist`.
+- **Annotation:** `annotatePeaks.pl <bed> <genome.fa> -gtf <gtf>` (custom genome, not a HOMER preinstalled one).
+- **Motifs:** `findMotifsGenome.pl <bed> <genome.fa> motifs -size 200 -nomotif` (known motifs only).
+  `-preparsedDir preparsed` is required because the container's HOMER dir is read-only.
+- **IP/INPUT pairing** for FINDPEAKS happens in `main.nf`: collect the TAGDIR records, split each name
+  on `_` (field 0 = IP/INPUT, field 1 = rep), and emit `record(rep, ip, control)` per replicate.
+
 ## Outputs
 Publish **only** the outputs below to `results/` (`outputDir = params.outdir`), using the
 `publish:` / `output {}` blocks in `main.nf`, one subfolder each. Don't publish intermediates
@@ -70,12 +86,12 @@ Publish **only** the outputs below to `results/` (`outputDir = params.outdir`), 
 | MultiQC report | MULTIQC | `multiqc/` | published |
 | Fingerprint plots (per sample) | PLOTFINGERPRINT | `fingerprint/` | published |
 | bigWig per sample (needed in Phase 2) | BAMCOVERAGE | `bigwig/` | published |
-| Correlation plot | PLOTCORRELATION | `correlation/` | add when the module is written |
-| Signal intensity plot (per IP) | PLOTPROFILE | `profile/` | add when the module is written |
-| Per-replicate peaks | FINDPEAKS | `peaks/` | add when the module is written |
-| Reproducible + blacklist-filtered peaks BED | BEDTOOLS_REMOVE | `peaks/` | add when the module is written |
-| Annotated peaks | ANNOTATE | `annotation/` | add when the module is written |
-| Motif results directory | FIND_MOTIFS_GENOME | `motifs/` | add when the module is written |
+| Correlation plot | PLOTCORRELATION | `correlation/` | published |
+| Signal intensity plot (per IP) | PLOTPROFILE | `profile/` | published |
+| Per-replicate peaks | FINDPEAKS | `peaks/` | published |
+| Reproducible (`repr_peaks.bed`) + blacklist-filtered (`repr_peaks_filtered.bed`) BEDs | BEDTOOLS_INTERSECT, BEDTOOLS_REMOVE | `peaks/` | published |
+| Annotated peaks | ANNOTATE | `annotation/` | published |
+| Motif results directory | FIND_MOTIFS_GENOME | `motifs/` (published at `.`) | published |
 
 Published files are symlinks into `work/` (the default), so deleting `work/` breaks `results/`.
 
