@@ -67,8 +67,8 @@ Modules use the containers above; they don't reference `env/` (no `conda` direct
   `params.ucsc_genes`, run on IP bigWigs only (names starting with `IP`). Then `plotProfile`.
 - **Peaks:** `findPeaks <IP_tags> -style factor -i <INPUT_tags>`, otherwise HOMER defaults. `pos2bed.pl`
   output has `#` header lines stripped.
-- **Reproducible peaks:** `bedtools intersect -a rep1 -b rep2 -u`, so any overlap of at least 1 bp counts
-  (no `-f`), and the full rep1 peak coordinates are kept.
+- **Reproducible peaks:** `bedtools intersect -a rep1 -b rep2 -f 0.5 -r -u`, a reciprocal overlap of at
+  least 50%, keeping the full rep1 peak coordinates. (The spec says "-r"; the user chose 0.5 for `-f`.)
 - **Blacklist:** `bedtools intersect -v` against `params.blacklist`.
 - **Annotation:** `annotatePeaks.pl <bed> <genome.fa> -gtf <gtf>` (custom genome, not a HOMER preinstalled one).
 - **Motifs:** `findMotifsGenome.pl <bed> <genome.fa> motifs -size 200 -nomotif` (known motifs only).
@@ -79,11 +79,12 @@ Modules use the containers above; they don't reference `env/` (no `conda` direct
 ## Outputs
 Publish **only** the outputs below to `results/` (`outputDir = params.outdir`), using the
 `publish:` / `output {}` blocks in `main.nf`, one subfolder each. Don't publish intermediates
-(trimmed reads, BAMs, the index, flagstat, the bigWig summary, matrices, tag dirs).
+(trimmed reads, BAMs, the index, the bigWig summary, matrices, tag dirs).
 
 | Output | Process | Subfolder | Status |
 |---|---|---|---|
 | MultiQC report | MULTIQC | `multiqc/` | published |
+| Trimmomatic logs + flagstat (read by `report.ipynb` for the sequenced/mapped reads table) | TRIM, SAMTOOLS_FLAGSTAT | `qc_stats/` | published |
 | Fingerprint plots (per sample) | PLOTFINGERPRINT | `fingerprint/` | published |
 | bigWig per sample (needed in Phase 2) | BAMCOVERAGE | `bigwig/` | published |
 | Correlation plot | PLOTCORRELATION | `correlation/` | published |
@@ -93,7 +94,8 @@ Publish **only** the outputs below to `results/` (`outputDir = params.outdir`), 
 | Annotated peaks | ANNOTATE | `annotation/` | published |
 | Motif results directory | FIND_MOTIFS_GENOME | `motifs/` (published at `.`) | published |
 
-Published files are symlinks into `work/` (the default), so deleting `work/` breaks `results/`.
+Every output uses `mode 'copy'` in the `output {}` block, so `results/` holds real files, independent of `work/`.
+Give new outputs `mode 'copy'` too.
 
 ## Known issues
 - The template's `executor { $sge {...} $local {...} }` block triggers "Unrecognized config option"

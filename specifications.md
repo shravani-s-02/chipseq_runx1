@@ -1,7 +1,3 @@
-> **Note:** Sections marked **Instructions:** are scaffolding to guide you. Delete every
-> instruction block (and the Example Table) once you've filled in the section, so the final
-> document contains only your specifications.
-
 # Provided Diagram
 
 ```mermaid
@@ -65,7 +61,7 @@ flowchart TD
 
 
 # Objective
-The objectve is to analyse the immunopreciptation and control across two replicates aligned to the hg38 refrence genome using ChIP-seq. The pipeline takes the samplesheet containing metadata(IP, input, rep1 and rep2) and hg38 FASTA refrence genome. Build a Bowtie2 index of the refrence genome using BOWTIE2_BUILD and run an intial read quality check using FASTQC.Then trim low quality reads with TRIMMOMATIC and align trimmed reads to hg38 using BOWTIE2_ALIGN. Sort/Index the resulting BAM files using SAMTOOLS_SORT and SAMTOOLS_IDX. Collect the alignment stats using SAMTOOLS_FLAGSTAT and aggregate the log files into a single report using MULTIQC. Generate the bigWig files using BAMCOVERAGE from sorted BAM + BAI files. Compare the similarity across samples in all bigWigs using MULITBWSUMMARY and PLOTCORRECLATION. Summarize the IP signal over hg38 gene annotations using COMPUTEMATRIX and PLOTPROFILE. Create HOMER tag directories using  MAKETAGDIR per replicate for IP and INPUT and call the enriched peaks using FINDPEAKS. Convert the peaks to BED format using POS2BED. Find the reproducible peaks across replicates using BEDTOOLS_INTERSECT and filter out ENCODE blacklist regions by using BEDTOOLS_REMOVE_BLACKLIST.Finally annotate the peaks using params.gtf (ANNOTATEPEAKS) and search for encriched sequence motifs against params.genome(FINDMOTIFSGENOME).
+The objectve is to analyse the immunopreciptation and control across two replicates aligned to the hg38 refrence genome using ChIP-seq. The pipeline takes the samplesheet containing metadata(IP, input, rep1 and rep2) and hg38 FASTA refrence genome. Build a Bowtie2 index of the refrence genome using BOWTIE2_BUILD and run an intial read quality check using FASTQC.Then trim low quality reads with TRIMMOMATIC and align trimmed reads to hg38 using BOWTIE2_ALIGN. Sort/Index the resulting BAM files using SAMTOOLS_SORT and SAMTOOLS_IDX. Collect the alignment stats using SAMTOOLS_FLAGSTAT and aggregate the log files into a single report using MULTIQC. Generate the bigWig files using BAMCOVERAGE from sorted BAM + BAI files. Compare the similarity across samples in all bigWigs using MULITBWSUMMARY and PLOTCORRECLATION. Summarize the IP signal over hg38 gene annotations using COMPUTEMATRIX and PLOTPROFILE. Create HOMER tag directories using  MAKETAGDIR per replicate for IP and INPUT and call the enriched peaks using FINDPEAKS. Convert the peaks to BED format using POS2BED. Find the reproducible peaks across replicates using BEDTOOLS_INTERSECT and filter out ENCODE blacklist regions by using BEDTOOLS_REMOVE_BLACKLIST.Finally annotate the peaks using the annotated gtf file(ANNOTATEPEAKS) and search for encriched sequence motifs against the refrence genome(FINDMOTIFSGENOME).
 
 
 # Inputs
@@ -166,14 +162,14 @@ The stub-run correctly produces named placeholder outputs for each row in the or
 # Validation Table
 | Step | Parameter justification | Confidence | Validation |
 |---|---|---|---|
-| Adapter & quality trimming (Trimmomatic) | TruSeq3-SE; ILLUMINACLIP:2:30:10 LEADING:3 TRAILING:3 SLIDINGWINDOW:4:15 MINLEN:36 |  |  |
-| Alignment (Bowtie2) | Default (end-to-end, --sensitive), single-end |  |  |
-| Alignment QC (samtools flagstat + MultiQC) | Default |  |  |
-| Coverage tracks (deepTools bamCoverage) | --normalizeUsing None, --binSize 50 |  |  |
-| Sample correlation (multiBigwigSummary + plotCorrelation) | Peaarsons correlation |  |  |
-| Peak calling (HOMER findPeaks) | -style factor transciption factor |  |  |
-| Reproducible peaks (bedtools intersect) | -f overlap function |  |  |
-| Blacklist filtering (bedtools intersect -v) | default |  |  |
-| Peak annotation (HOMER annotatePeaks) | default|  |  |
-| Motif finding (HOMER findMotifsGenome) | find given motifs |  |  |
+| Adapter & quality trimming (Trimmomatic) | TruSeq3-SE; ILLUMINACLIP:2:30:10 LEADING:3 TRAILING:3 SLIDINGWINDOW:4:15 MINLEN:36 | High | Check multiqc adapter content adn length distribution before and after trimming |
+| Alignment (Bowtie2) | Default (end-to-end, --sensitive), single-end | High |  Confirm alignment rate and check multi mapping vs unique mapping|
+| Alignment QC (samtools flagstat + MultiQC) | Default | Medium | In multiqc check that multiqc and low depth libraries are flagged |
+| Coverage tracks (deepTools bamCoverage) | --normalizeUsing CPM, --binSize 50 | Low | Inspect bigWigs at positive control loci like RUNX1 targets |
+| Sample correlation (multiBigwigSummary + plotCorrelation) | Pearsons correlation | High | Verify biological replicates cluster together and IP is seperated from Input Background |
+| Peak calling (HOMER findPeaks) | -style factor transciption factor | Low | Confirm style factor uses narrow settings suited for TF's |
+| Reproducible peaks (bedtools intersect) | -r -f 0.5 overlap function | Low | Check rfeciprocal overlap of 0.5 against raw replicate counts |
+| Blacklist filtering (bedtools intersect -v) | default | High | Confirm peaks drop modestly in high signal regions |
+| Peak annotation (HOMER annotatePeaks) | default| Medium | Verify consistent window definitions |
+| Motif finding (HOMER findMotifsGenome) | find given motifs | Medium | Verify background sequence masking and chekc whther know motif enrichment misses any motifs |
 

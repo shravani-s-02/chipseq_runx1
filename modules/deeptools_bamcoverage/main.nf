@@ -21,7 +21,7 @@ process BAMCOVERAGE {
     script:
     """
     bamCoverage -b ${aln.bam} -o ${aln.name}.bw \\
-        -p ${task.cpus} --normalizeUsing None --binSize 50
+        -p ${task.cpus} --normalizeUsing CPM --binSize 50
     """
 
     stub:

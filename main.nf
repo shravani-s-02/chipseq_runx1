@@ -107,6 +107,7 @@ workflow {
 
     publish:
     multiqc     = multiqc_out
+    qc_stats    = trim_out.map { r -> r.log }.mix(flagstat_out.map { r -> r.flagstat })
     fingerprint = fingerprint_out.map { r -> r.png }
     bigwig      = bw_out.map { r -> r.bw }
     correlation = corr_out
@@ -118,13 +119,14 @@ workflow {
 }
 
 output {
-    multiqc     { path 'multiqc' }
-    fingerprint { path 'fingerprint' }
-    bigwig      { path 'bigwig' }
-    correlation { path 'correlation' }
-    profile     { path 'profile' }
-    peaks       { path 'peaks' }
-    repr_peaks  { path 'peaks' }
-    annotation  { path 'annotation' }
-    motifs      { path '.' }
+    multiqc     { path 'multiqc'; mode 'copy' }
+    qc_stats    { path 'qc_stats'; mode 'copy' }
+    fingerprint { path 'fingerprint'; mode 'copy' }
+    bigwig      { path 'bigwig'; mode 'copy' }
+    correlation { path 'correlation'; mode 'copy' }
+    profile     { path 'profile'; mode 'copy' }
+    peaks       { path 'peaks'; mode 'copy' }
+    repr_peaks  { path 'peaks'; mode 'copy' }
+    annotation  { path 'annotation'; mode 'copy' }
+    motifs      { path '.'; mode 'copy' }
 }

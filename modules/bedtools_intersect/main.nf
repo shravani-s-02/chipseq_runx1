@@ -14,9 +14,9 @@ process BEDTOOLS_INTERSECT {
     file("repr_peaks.bed")
 
     script:
-    // Keep each rep1 peak that overlaps any rep2 peak (>= 1 bp), reported once
+    // Keep each rep1 peak that reciprocally overlaps a rep2 peak by >= 50%, reported once
     """
-    bedtools intersect -a ${rep1} -b ${rep2} -u > repr_peaks.bed
+    bedtools intersect -a ${rep1} -b ${rep2} -f 0.5 -r -u > repr_peaks.bed
     """
 
     stub:
