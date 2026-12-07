@@ -1,30 +1,118 @@
-# Project 3 Nextflow Template
+# ChIP-seq Analysis of RUNX1 Binding in Breast Cancer Cells
 
-For this project, remember to keep in a few things:
+A reproducible, containerized **Nextflow** pipeline that processes RUNX1 ChIP-seq data from MCF-7
+breast cancer cells, from raw reads to reproducible peaks, gene annotation and motif enrichment. The
+peaks are then integrated with RNA-seq data from the original study (Barutcu et al., 2016; GEO
+[GSE75070](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE75070)).
 
-You can find the general directions here: https://bu-bioinfo.github.io/bf528/projects/project_3_report/
+Built for BF528 (Applications in Translational Bioinformatics) at Boston University.
 
-1. Most of the required references and files can be found in your `nextflow.config`
+## Highlights
 
-2. Make sure you give each process a label to request an appropriate amount of resources
+- 21 modular Nextflow DSL2 processes using static typing and record-based channels
+- Every step runs in a pinned Singularity container; matching conda environments are in `env/`
+- Runs on an SGE HPC cluster, and `-stub-run` checks the workflow logic without running any tools
+- Reproducible peaks are kept by reciprocal overlap between replicates, with ENCODE blacklist filtering
+- Downstream report (`report.ipynb` / `report.html`) compares the results against the published study
 
-3. Use the singularity containers provided on the website directions for the project
+## Pipeline Overview
 
-4. Each module is a blank process that uses Nextflow static typing (`nextflow.enable.types = true`). The `stub:` block
-is left empty. Fill it in so you can check your workflow logic with `-stub-run`.
-- See `EXPECTED_OUTPUTS.md` for the files each step should produce and whether it runs per sample, per replicate, or once
+```mermaid
+flowchart LR
+    A[FASTQ] --> B[FastQC]
+    A --> C[Trimmomatic]
+    C --> D[Bowtie2 align<br>hg38]
+    D --> E[samtools sort / index / flagstat]
+    B & C & E --> F[MultiQC]
+    E --> G[deepTools bamCoverage]
+    G --> H[Correlation heatmap]
+    G --> I[Gene-body signal profile]
+    E --> J[deepTools plotFingerprint]
+    E --> K[HOMER tag directories]
+    K --> L[HOMER findPeaks<br>IP vs INPUT]
+    L --> M[bedtools: reproducible peaks<br>+ blacklist removal]
+    M --> N[HOMER annotatePeaks]
+    M --> O[HOMER known motifs]
+```
 
-5. Use the subsampled data to start out with - you may need to eventually switch to the full data before your
-pipeline is technically complete as sometimes peak calling may fail if not given enough input reads. 
-- When the pipeline is working, change the `params` value in the original channel to the params encoding the
-location of the full_samplesheet.csv
+| Stage | Tools | Key choices |
+|---|---|---|
+| QC and trimming | FastQC 0.12.1, Trimmomatic 0.40, MultiQC 1.33 | TruSeq3-SE adapters |
+| Alignment | Bowtie2 2.5.5, samtools 1.23 | GRCh38 primary assembly |
+| Signal QC | deepTools 3.5.6 | 10 kb bins, Pearson correlation; scale-regions ±2 kb, 5 kb gene body |
+| Peak calling | HOMER 5.1 | `findPeaks -style factor` with the matched INPUT per replicate |
+| Reproducibility | bedtools 2.31.1 | `intersect -f 0.5 -r` (≥50% reciprocal overlap), then `-v` against the ENCODE hg38 blacklist v2 |
+| Annotation and motifs | HOMER 5.1 | GENCODE v45 GTF; `findMotifsGenome.pl -size 200 -nomotif` (known motifs) |
 
-6. To remove regions using the blacklist, there are optional flags available in the `bedtools intersect` command
+## Data
 
-7. Use the provided jupyter notebook for your findings and plots
+Two RUNX1 IP samples and two input controls (two biological replicates), single-end reads, about
+10 to 28M reads per sample. The sample sheets list `name,path`:
 
-You may use any resource available to you as long as you validate what your workflow is doing and understand
-the key choices made during the analysis. You can copy old workflow modules or publicly available ones or have
-an LLM assist you in writing it. 
+- `full_samplesheet.csv`: the full data (default)
+- `subsampled_samplesheet.csv`: subsampled reads for quick tests
 
-The `specifications.md` is meant to help you organize and think about which steps need to be reviewed in your pipeline.
+Reference paths (genome, GTF, blacklist, UCSC gene BED, adapters) are set in `nextflow.config`.
+
+## Usage
+
+Requires Nextflow (≥ 25.x; developed with 26.04) and Singularity.
+
+```bash
+# Check the workflow logic without running any tools
+nextflow run main.nf -stub-run -output-dir /tmp/stub_results
+
+# Full run on an SGE cluster with containers
+nextflow run main.nf -profile cluster,singularity
+
+# Quick test on the subsampled data
+nextflow run main.nf -profile cluster,singularity --samplesheet subsampled_samplesheet.csv
+```
+
+`resume = true` is set in the config, so the hg38 Bowtie2 index (several hours to build) is reused
+on later runs.
+
+## Outputs (`results/`)
+
+| Folder | Contents |
+|---|---|
+| `multiqc/` | Combined QC report |
+| `qc_stats/` | Trimmomatic logs and samtools flagstat per sample |
+| `fingerprint/` | deepTools fingerprint plot per sample |
+| `bigwig/` | Coverage track per sample |
+| `correlation/` | Sample correlation heatmap |
+| `profile/` | IP signal profile across gene bodies |
+| `peaks/` | Per-replicate peaks, `repr_peaks.bed`, `repr_peaks_filtered.bed` |
+| `annotation/` | HOMER-annotated reproducible peaks |
+| `motifs/` | HOMER known-motif enrichment results |
+
+## Key Results
+
+- 93.5% to 98.3% of reads mapped to hg38, and 95.6% to 98.9% of reads survived trimming.
+- Fingerprint plots show clear IP enrichment over input in both replicates.
+- **5,027 reproducible, blacklist-filtered peaks.**
+- The IP signal is strongly enriched at transcription start sites, so RUNX1 binds largely at promoters.
+- The top four enriched known motifs belong to the **RUNX (Runt) family**, which confirms the IP's
+  specificity. bZIP motifs are the main secondary motifs.
+- RUNX1 binding at MALAT1 is reproduced. The study's binding/expression overlap analysis (Fig. 2F) is
+  also reproduced, with more bound genes found than in the paper. Differences come from hg38 vs hg19,
+  the peak caller, and the motif-finding tool; they are discussed in the report.
+
+See `report.html` for the full analysis, figures and discussion.
+
+## Repository Layout
+
+```
+main.nf              # Workflow definition and published outputs
+nextflow.config      # Parameters, references, profiles (cluster/singularity/conda/local)
+modules/             # One folder per process (main.nf with script and stub)
+env/                 # Pinned conda environments matching the container versions
+report.ipynb / .html # Analysis report and comparison with the published study
+specifications.md    # Step-by-step pipeline specification
+EXPECTED_OUTPUTS.md  # Expected files and cardinality for each step
+```
+
+## Reference
+
+Barutcu AR, et al. *RUNX1 contributes to higher-order chromatin organization and gene regulation in
+breast cancer cells.* Biochim Biophys Acta. 2016. GEO: GSE75070.
