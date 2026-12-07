@@ -17,22 +17,65 @@ Built for BF528 (Applications in Translational Bioinformatics) at Boston Univers
 
 ## Pipeline Overview
 
+Image from : https://bu-bioinfo.github.io/bf528/projects/project_3_chipseq/
+
 ```mermaid
-flowchart LR
-    A[FASTQ] --> B[FastQC]
-    A --> C[Trimmomatic]
-    C --> D[Bowtie2 align<br>hg38]
-    D --> E[samtools sort / index / flagstat]
-    B & C & E --> F[MultiQC]
-    E --> G[deepTools bamCoverage]
-    G --> H[Correlation heatmap]
-    G --> I[Gene-body signal profile]
-    E --> J[deepTools plotFingerprint]
-    E --> K[HOMER tag directories]
-    K --> L[HOMER findPeaks<br>IP vs INPUT]
-    L --> M[bedtools: reproducible peaks<br>+ blacklist removal]
-    M --> N[HOMER annotatePeaks]
-    M --> O[HOMER known motifs]
+flowchart TD
+    samples[/"samplesheet.csv<br>IP & INPUT, rep1 & rep2"/]
+    genome[/"params.genome<br>hg38 FASTA"/]
+    gtf[/"params.gtf"/]
+    blacklist[/"params.blacklist<br>ENCODE blacklist BED"/]
+    genebed[/"UCSC hg38 gene BED"/]
+
+    FASTQC["FASTQC"]
+    TRIM["TRIMMOMATIC"]
+    BUILD["BOWTIE2_BUILD"]
+    ALIGN["BOWTIE2_ALIGN"]
+    SORT["SAMTOOLS_SORT"]
+    INDEX["SAMTOOLS_IDX"]
+    FLAGSTAT["SAMTOOLS_FLAGSTAT"]
+    MULTIQC["MULTIQC"]
+    BAMCOV["BAMCOVERAGE"]
+    MBWS["MULTIBWSUMMARY"]
+    PLOTCOR["PLOTCORRELATION"]
+    CMATRIX["COMPUTEMATRIX"]
+    PROFILE["PLOTPROFILE"]
+    TAGDIR["MAKETAGDIR"]
+    PEAKS["FINDPEAKS"]
+    POS2BED["POS2BED"]
+    INTERSECT["BEDTOOLS_INTERSECT"]
+    FILTER["BEDTOOLS_REMOVE_BLACKLIST"]
+    ANNOTATE["ANNOTATEPEAKS"]
+    MOTIFS["FINDMOTIFSGENOME"]
+
+    samples --> FASTQC
+    samples --> TRIM
+    genome --> BUILD
+    TRIM -- trimmed reads --> ALIGN
+    BUILD -- index --> ALIGN
+    ALIGN -- BAM --> SORT
+    SORT --> INDEX
+    SORT --> FLAGSTAT
+    FASTQC -- zip --> MULTIQC
+    TRIM -- log --> MULTIQC
+    FLAGSTAT --> MULTIQC
+    INDEX -- sorted BAM + BAI --> BAMCOV
+    BAMCOV -- all bigWigs --> MBWS
+    MBWS --> PLOTCOR
+    BAMCOV -- IP bigWigs only --> CMATRIX
+    genebed --> CMATRIX
+    CMATRIX --> PROFILE
+    SORT --> TAGDIR
+    TAGDIR -- IP + INPUT per replicate --> PEAKS
+    PEAKS --> POS2BED
+    POS2BED -- rep1 + rep2 BEDs --> INTERSECT
+    INTERSECT --> FILTER
+    blacklist --> FILTER
+    FILTER --> ANNOTATE
+    FILTER --> MOTIFS
+    genome --> ANNOTATE
+    gtf --> ANNOTATE
+    genome --> MOTIFS
 ```
 
 | Stage | Tools | Key choices |
