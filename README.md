@@ -7,6 +7,8 @@ peaks are then integrated with RNA-seq data from the original study (Barutcu et 
 
 Built for BF528 (Applications in Translational Bioinformatics) at Boston University.
 
+- Project instructions: [Project 3 ChIPseq](https://bu-bioinfo.github.io/bf528/projects/project_3_chipseq/)
+
 ## Highlights
 
 - 21 modular Nextflow DSL2 processes using static typing and record-based channels
@@ -16,8 +18,6 @@ Built for BF528 (Applications in Translational Bioinformatics) at Boston Univers
 - Downstream report (`report.ipynb` / `report.html`) compares the results against the published study
 
 ## Pipeline Overview
-
-Image from : https://bu-bioinfo.github.io/bf528/projects/project_3_chipseq/
 
 ```mermaid
 flowchart TD
