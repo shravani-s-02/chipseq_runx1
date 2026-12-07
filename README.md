@@ -5,7 +5,7 @@ breast cancer cells, from raw reads to reproducible peaks, gene annotation and m
 peaks are then integrated with RNA-seq data from the original study (Barutcu et al., 2016; GEO
 [GSE75070](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE75070)).
 
-Built for BF528 (Genomic Data Analysis) at Boston University.
+Built for BF528 (Applications in Translational Bioinformatics) at Boston University.
 
 - Project instructions: [Project 3 ChIPseq](https://bu-bioinfo.github.io/bf528/projects/project_3_chipseq/)
 
