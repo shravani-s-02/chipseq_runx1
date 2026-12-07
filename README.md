@@ -100,6 +100,16 @@ on later runs.
 
 See `report.html` for the full analysis, figures and discussion.
 
+## Use of AI Assistance
+
+I built the pipeline with help from [Claude Code](https://claude.com/claude-code), Anthropic's AI
+coding assistant. Claude wrote the Nextflow modules and workflow wiring and checked the workflow
+logic with `-stub-run`. It also helped write the analysis code in `report.ipynb` (data processing and
+figure generation). The written interpretation and discussion in the report are my own. I made the analysis decisions: the parameters (e.g. the 50% reciprocal-overlap
+threshold, Pearson correlation, known-motif-only search), running the real pipeline on the cluster, and
+checking the outputs against the course reference results and the published study. The working
+agreements and implementation conventions used with Claude are recorded in `CLAUDE.md`.
+
 ## Repository Layout
 
 ```
@@ -108,6 +118,7 @@ nextflow.config      # Parameters, references, profiles (cluster/singularity/con
 modules/             # One folder per process (main.nf with script and stub)
 env/                 # Pinned conda environments matching the container versions
 report.ipynb / .html # Analysis report and comparison with the published study
+CLAUDE.md            # Implementation conventions and agreements used with Claude Code
 specifications.md    # Step-by-step pipeline specification
 EXPECTED_OUTPUTS.md  # Expected files and cardinality for each step
 ```
